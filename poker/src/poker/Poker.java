@@ -481,7 +481,7 @@ public class Poker {
         
         ArrayList<String> simulationDeck = new ArrayList<>(cards);
         
-        int trials = 10000000;
+        int trials = 1000000;
         
         for(int i = 0; i < trials; i++) {
             resetHandVariables();
