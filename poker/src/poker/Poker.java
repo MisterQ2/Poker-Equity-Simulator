@@ -481,7 +481,7 @@ public class Poker {
         
         ArrayList<String> simulationDeck = new ArrayList<>(cards);
         
-        int trials = 1000000;
+        int trials = 10000000;
         
         for(int i = 0; i < trials; i++) {
             resetHandVariables();
@@ -521,22 +521,20 @@ public class Poker {
     ////////////////////////////////////////////////////////////////////////////////////////////////////// 
     
     
-    //method to deal cards
-    static String deal() {
-        if(deckReset == 1) {
-            cards = new ArrayList<>(deckChanger);
-            deckReset = 0;
-        }
-        Random random1 = new Random();
-        int x = random1.nextInt(cards.size());
-        //stores the selected card as another string before removing it from the deck
-        String str = String.valueOf(cards.get(x));
-        //removes card from deck
-        cards.remove(x);
-        //return the selected card
-        return str;
-        
-        }
+//method to deal cards
+static final Random random1 = new Random();
+
+static String deal() {
+    //if deck has been signaled to reset then it resets
+    if(deckReset == 1) {
+        cards = new ArrayList<>(deckChanger);
+        deckReset = 0;
+    }
+
+    int x = random1.nextInt(cards.size());
+    //removes card from deck and returns it
+    return cards.remove(x);
+}
     
     //////////START OF HAND-STRENGTH DETERMINER LOGIC//////////
     
@@ -609,35 +607,26 @@ public class Poker {
     
     //converts card into its numeric value to be used by other methods
     static int NumConverter(String str) {
-        str = str.replace(" hearts", ""); 
-        str = str.replace(" diamonds", "");
-        str = str.replace(" spades", "");
-        str = str.replace(" clubs", "");
-        String j = "J";
-        String q = "Q";
-        String k = "K";
-        String a = "A";
-        int num;
-        
-        try {
-            num = Integer.parseInt(str);
+        if(str.substring(0,2).equals("10")) {
+            return 10;
+        }
+        str = str.substring(0,1);
+        if(str.equals("J")) {
+            return 11;
+        }
+        else if(str.equals("Q")) {
+            return 12;
+        }
+        else if(str.equals("K")) {
+            return 13;
+        }
+        else if(str.equals("A")) {
+            return 14;
+        }
+        else {
+            int num = Integer.parseInt(str);
             return num;
         }
-        catch(NumberFormatException e) {
-            if(str.equals(j)) {
-                return 11;
-            }
-            else if(str.equals(q)) {
-                return 12;
-            }
-            else if(str.equals(k)) {
-                return 13;
-            }
-            else if(str.equals(a)) {
-                return 14;
-            }
-        }
-        return -1;
     }
     
     //checks for straights
@@ -671,6 +660,10 @@ public class Poker {
         // Sort the input values to make it easier to check for straights
         int[] nums = {one, two, three, four, five, six, seven};
         Arrays.sort(nums);
+        
+        // Convert the ace to low (1) whenever a wheel is possible, so that combos
+        // containing the ace can't match A-2-3-4-5 before a higher straight
+        // (e.g. 2-3-4-5-6) is found. Combos are searched highest-first.
         if(nums[6] == 14 && nums[5] != 13) {
             nums[6] = 1;
             Arrays.sort(nums);
