@@ -171,7 +171,7 @@ If I were to continue this project, I would:
 
 ## Project Stats
 
-- **Lines of Code**: 2,700
+- **Lines of Code**: ~2,700
 - **Development Time**: 6 months
 - **Language**: Java
 
