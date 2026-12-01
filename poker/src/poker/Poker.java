@@ -454,8 +454,8 @@ public class Poker {
         fixing the hole cards for both players while keeping the community cards random. Given 10,000
         trials, the program will output somewhere from ~81-82% equity for the pocket Aces and ~18-19% equity
         for the pocket Kings (roughly matches the true equities, with error due to low # of trials). The more trials you run,
-        the more accurate your percentages will be, however the program will take longer to run (100k trials take ~5 seconds,
-        and 1M trials take ~30-60 seconds to run).
+        the more accurate your percentages will be, however the program will take longer to run (100k trials take ~2 seconds,
+        and 1M trials take ~8 seconds to run).
 
         To set up a poker scenario, to fix a card, set it equal to a string with the format shown below for str1-str4.
         Write the number/letter abbreviation of the card, and then write the suit of the card all lowercase and plural
