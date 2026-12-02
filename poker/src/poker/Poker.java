@@ -454,8 +454,8 @@ public class Poker {
         fixing the hole cards for both players while keeping the community cards random. Given 10,000
         trials, the program will output somewhere from ~81-82% equity for the pocket Aces and ~18-19% equity
         for the pocket Kings (roughly matches the true equities, with error due to low # of trials). The more trials you run,
-        the more accurate your percentages will be, however the program will take longer to run (100k trials take ~2 seconds,
-        and 1M trials take ~8 seconds to run).
+        the more accurate your percentages will be, however the program will take longer to run (100k trials take ~1 second,
+        and 1M trials take ~4 seconds to run).
 
         To set up a poker scenario, to fix a card, set it equal to a string with the format shown below for str1-str4.
         Write the number/letter abbreviation of the card, and then write the suit of the card all lowercase and plural
@@ -540,18 +540,12 @@ static String deal() {
     
     //method inspects the contents of a card's String value and returns its suit, to be used by other methods
     static String SuitChecker(String str) {
-        if(!str.replace(" hearts", "").equals(str)) {
-            return "H";
-        }
-        else if(!str.replace(" diamonds", "").equals(str)) {
-            return "D";
-        }
-        else if(!str.replace(" spades", "").equals(str)) {
-            return "S";
-        }
-        else {
-            return "C";
-        }
+        // the suit letter is the first character after the space, e.g. "10 hearts" -> 'h'
+        char c = str.charAt(str.indexOf(' ') + 1);
+        if (c == 'h') return "H";
+        if (c == 'd') return "D";
+        if (c == 's') return "S";
+        return "C";
     }
     
     //method scans the user's cards (user's hole cards and community cards) and determines how many cards of each suit there are
@@ -607,26 +601,13 @@ static String deal() {
     
     //converts card into its numeric value to be used by other methods
     static int NumConverter(String str) {
-        if(str.substring(0,2).equals("10")) {
-            return 10;
-        }
-        str = str.substring(0,1);
-        if(str.equals("J")) {
-            return 11;
-        }
-        else if(str.equals("Q")) {
-            return 12;
-        }
-        else if(str.equals("K")) {
-            return 13;
-        }
-        else if(str.equals("A")) {
-            return 14;
-        }
-        else {
-            int num = Integer.parseInt(str);
-            return num;
-        }
+        char c = str.charAt(0);
+        if (c == '1') return 10;   // "10 hearts" is the only card that starts with 1
+        if (c == 'J') return 11;
+        if (c == 'Q') return 12;
+        if (c == 'K') return 13;
+        if (c == 'A') return 14;
+        return c - '0';            // '2'..'9' -> 2..9
     }
     
     //checks for straights
@@ -661,9 +642,9 @@ static String deal() {
         int[] nums = {one, two, three, four, five, six, seven};
         Arrays.sort(nums);
         
-        // Convert the ace to low (1) whenever a wheel is possible, so that combos
-        // containing the ace can't match A-2-3-4-5 before a higher straight
-        // (e.g. 2-3-4-5-6) is found. Combos are searched highest-first.
+        // Convert the ace to low (1) whenever 10-A straight is not possible,
+        // so that combos containing the ace can't match A-2-3-4-5 before a
+        // higher straight (e.g. 2-3-4-5-6) is found. Combos are searched highest-first.
         if(nums[6] == 14 && nums[5] != 13) {
             nums[6] = 1;
             Arrays.sort(nums);
@@ -671,6 +652,17 @@ static String deal() {
         else if(nums[6] == 14 && nums[5] == 13 && Straight(nums[3],nums[2],nums[1],nums[0],1)) {
             nums[6] = 1;
             Arrays.sort(nums);
+        }
+        
+        // check if any straight is possible to save on potentially unneeded work below
+        // a gap is any two non-consecutive nums in the sorted array
+        // if there exist at least 3 gaps then a straight is not possible
+        int gaps = 0;
+        for (int i = 0; i < nums.length - 1; i++) {
+            if (nums[i+1] > nums[i] + 1) {
+                gaps++;
+            }
+            if (gaps == 3) return false;
         }
         
         // Check for the highest possible straights first (Ace-high down to 5-high)
@@ -1432,11 +1424,12 @@ static String deal() {
             OpponentOnePair = false;
             OpponentStraightHigh = StraightHigh;
         }
-        Collections.sort(PlayerFlushHearts, Collections.reverseOrder());
-        Collections.sort(PlayerFlushDiamonds, Collections.reverseOrder());
-        Collections.sort(PlayerFlushSpades, Collections.reverseOrder());
-        Collections.sort(PlayerFlushClubs, Collections.reverseOrder());
+        //Player Flush Checker
         if(PlayerHearts >= 5 || PlayerDiamonds >= 5 || PlayerSpades >= 5 || PlayerClubs >= 5) {
+            Collections.sort(PlayerFlushHearts, Collections.reverseOrder());
+            Collections.sort(PlayerFlushDiamonds, Collections.reverseOrder());
+            Collections.sort(PlayerFlushSpades, Collections.reverseOrder());
+            Collections.sort(PlayerFlushClubs, Collections.reverseOrder());
             PlayerFlush = true;
             PlayerThreeOfAKind = false;
             PlayerTwoPair = false;
@@ -1458,11 +1451,12 @@ static String deal() {
                 isClubFlush = true;
             }
         }
-        Collections.sort(OpponentFlushHearts, Collections.reverseOrder());
-        Collections.sort(OpponentFlushDiamonds, Collections.reverseOrder());
-        Collections.sort(OpponentFlushSpades, Collections.reverseOrder());
-        Collections.sort(OpponentFlushClubs, Collections.reverseOrder());
+        //Opponent Flush Checker
         if(OpponentHearts >= 5 || OpponentDiamonds >= 5 || OpponentSpades >= 5 || OpponentClubs >= 5) {
+            Collections.sort(OpponentFlushHearts, Collections.reverseOrder());
+            Collections.sort(OpponentFlushDiamonds, Collections.reverseOrder());
+            Collections.sort(OpponentFlushSpades, Collections.reverseOrder());
+            Collections.sort(OpponentFlushClubs, Collections.reverseOrder());
             OpponentFlush = true;
             OpponentThreeOfAKind = false;
             OpponentTwoPair = false;
@@ -2593,16 +2587,16 @@ static String deal() {
         OpponentFullHouseHigh2 = 0;
         PlayerFlush = false;
         PlayerFlushHigh = 0;
-        PlayerFlushHearts = new ArrayList<>();
-        PlayerFlushDiamonds = new ArrayList<>();
-        PlayerFlushSpades = new ArrayList<>();
-        PlayerFlushClubs = new ArrayList<>();
+        PlayerFlushHearts.clear();
+        PlayerFlushDiamonds.clear();
+        PlayerFlushSpades.clear();
+        PlayerFlushClubs.clear();
         OpponentFlush = false;
         OpponentFlushHigh = 0;
-        OpponentFlushHearts = new ArrayList<>();
-        OpponentFlushDiamonds = new ArrayList<>();
-        OpponentFlushSpades = new ArrayList<>();
-        OpponentFlushClubs = new ArrayList<>();
+        OpponentFlushHearts.clear();
+        OpponentFlushDiamonds.clear();
+        OpponentFlushSpades.clear();
+        OpponentFlushClubs.clear();
         isHeartFlush = false;
         isDiamondFlush = false;
         isSpadeFlush = false;
@@ -2632,16 +2626,16 @@ static String deal() {
         PlayerHighCardValue = 0;
         OpponentHighCard = false;
         OpponentHighCardValue = 0;
-        PlayerHighCardKickers = new ArrayList<>();
-        PlayerOnePairKickers = new ArrayList<>();
-        PlayerTwoPairKickers = new ArrayList<>();
-        PlayerThreeOfAKindKickers = new ArrayList<>();
-        PlayerFourOfAKindKickers = new ArrayList<>();
-        OpponentHighCardKickers = new ArrayList<>();
-        OpponentOnePairKickers = new ArrayList<>();
-        OpponentTwoPairKickers = new ArrayList<>();
-        OpponentThreeOfAKindKickers = new ArrayList<>();
-        OpponentFourOfAKindKickers = new ArrayList<>();
+        PlayerHighCardKickers.clear();
+        PlayerOnePairKickers.clear();
+        PlayerTwoPairKickers.clear();
+        PlayerThreeOfAKindKickers.clear();
+        PlayerFourOfAKindKickers.clear();
+        OpponentHighCardKickers.clear();
+        OpponentOnePairKickers.clear();
+        OpponentTwoPairKickers.clear();
+        OpponentThreeOfAKindKickers.clear();
+        OpponentFourOfAKindKickers.clear();
         Chop = false;
         PlayerWin = false;
         OpponentWin = false;
